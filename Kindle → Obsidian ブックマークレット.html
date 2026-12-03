@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kindle → Obsidian ブックマークレット</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 道具の取扱説明書。短く正確に、余白多め。
+   IDEA: 建築図面の一枚。設定と2つのボタンが主役の「部品図」。
+   PICTURE: 設定フォームと、ブックマークバーへ運ぶ2つの黄色いタグ。下に流れ図。
+   COLOUR and TYPE: 白・黒・コンクリート色の面、黄色は運ぶボタンだけ。Hanken Grotesk＋和文はシステム書体。
+   LAYOUT: 左上に控えめな題、その下に作業面、流れ図、手順、注意、コード。 */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a1a19);--ink:light-dark(#111111,#ededeb);--mute:light-dark(#5b5b58,#a9a9a4);--plane:light-dark(#e4e4e0,#2a2a28);--line:light-dark(#111111,#ededeb);--hair:light-dark(#c9c9c4,#444441);--yel:#ffe600;--warn:light-dark(#a30000,#ff8a7a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Hanken Grotesk","Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI","Meiryo",sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1040px;margin:0 auto}
+h1{font-size:clamp(26px,3.4vw,36px);line-height:1.15;margin:0 0 6px;font-weight:700;text-wrap:balance}
+h2{font-size:22px;line-height:1.3;margin:0 0 14px;font-weight:700}
+p{margin:0 0 12px;max-width:68ch}
+.lead{color:var(--mute);margin-bottom:0}
+.work{background:var(--plane);border-top:2px solid var(--line)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(20px,3vw,40px);align-items:start}
+label{display:block;font-weight:500;margin:0 0 4px;font-size:15px}
+.field{margin-bottom:14px}
+input[type=text]{width:100%;font:16px/1.4 inherit;padding:10px 12px;border:1px solid var(--line);border-radius:0;background:var(--bg);color:var(--ink);min-height:44px}
+input:focus-visible,button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.hint{font-size:13px;color:var(--mute);margin-top:4px}
+.paths{font-size:14px;border-left:2px solid var(--line);padding:6px 0 6px 12px;margin-top:6px}
+.paths div{overflow-wrap:anywhere}
+.tags{display:grid;gap:16px}
+.tag{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;background:var(--bg);border:1px solid var(--line);padding:16px}
+.bm{display:inline-flex;align-items:center;gap:10px;min-height:52px;padding:10px 18px;background:var(--yel);color:#111;font-weight:700;font-size:17px;text-decoration:none;border:2px solid #111;cursor:grab;box-shadow:4px 4px 0 #111;white-space:nowrap}
+.bm:active{cursor:grabbing}
+.bm svg{flex:none}
+.tag .txt{flex:1 1 220px;font-size:14px}
+.tag .txt b{display:block;font-size:15px}
+button{font:500 14px/1 inherit;min-height:44px;padding:0 14px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.msg{font-size:13px;color:var(--mute);min-height:1.4em;margin-top:8px}
+.flow{display:grid;grid-template-columns:minmax(0,1fr) 150px minmax(0,1fr);gap:0;align-items:center;margin-top:8px}
+.box{border:2px solid var(--line);padding:12px 14px;background:var(--bg);font-size:14px}
+.box b{display:block;font-size:15px}
+.box code{font-size:13px}
+.note{background:var(--plane)}
+.arrow{position:relative;height:2px;background:var(--line);margin:0 10px}
+.arrow::after{content:"";position:absolute;right:-1px;top:-5px;border:6px solid transparent;border-left:9px solid var(--line);border-right:0}
+.arrow span{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);font-size:12px;white-space:nowrap;color:var(--mute)}
+.vlink{grid-column:3;display:flex;align-items:center;gap:10px;font-size:13px;color:var(--mute);padding:8px 0 8px 18px;border-left:2px dashed var(--line);margin-left:24px}
+ol,ul{margin:0;padding-left:1.3em;max-width:72ch}
+li{margin-bottom:8px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,40px)}
+.warn{color:var(--warn)}
+details{border-top:1px solid var(--hair);padding:12px 0}
+summary{cursor:pointer;font-weight:500;min-height:32px}
+textarea{display:block;width:100%;height:140px;margin:10px 0;font:12px/1.45 ui-monospace,Consolas,monospace;padding:10px;border:1px solid var(--hair);background:var(--bg);color:var(--ink);resize:vertical}
+kbd,code{font-family:ui-monospace,Consolas,monospace;font-size:.9em;overflow-wrap:anywhere}
+.foot{font-size:13px;color:var(--mute);border-top:1px solid var(--hair)}
+@media(max-width:760px){.grid,.cols{grid-template-columns:minmax(0,1fr)}.flow{grid-template-columns:minmax(0,1fr)}.arrow{height:34px;width:2px;margin:6px 0 6px 24px}.arrow::after{right:auto;left:-5px;top:auto;bottom:-1px;border:6px solid transparent;border-top:9px solid var(--line);border-bottom:0}.arrow span{left:14px;bottom:auto;top:50%;transform:translateY(-50%)}.vlink{grid-column:1}}
+@media(prefers-reduced-motion:no-preference){.bm{transition:transform .12s,box-shadow .12s}.bm:hover{transform:translate(-1px,-1px);box-shadow:5px 5px 0 #111}}
+</style>
+</head>
+<body>
+<header class="band" style="padding-bottom:20px"><div class="wrap">
+<h1>Kindle → Obsidian ブックマークレット</h1>
+<p class="lead">Kindle版の商品ページから感想ノートを、Kindleノートブックからハイライトのノートを、1冊ずつObsidianに作ります。</p>
+</div></header>
+
+<section class="band work" aria-labelledby="setup"><div class="wrap">
+<h2 id="setup">1. 設定して、ブックマークバーへドラッグ</h2>
+<div class="grid">
+<form id="cfg" autocomplete="off">
+<div class="field"><label for="vault">Vault名</label><input type="text" id="vault" placeholder="例：MyVault"><div class="hint">Obsidianの保管庫の名前。入れておくのがおすすめです。</div></div>
+<div class="field"><label for="book">感想ノートのフォルダ</label><input type="text" id="book" value="読書"></div>
+<div class="field"><label for="hl">ハイライトのフォルダ</label><input type="text" id="hl" value="読書/ハイライト"></div>
+<div class="paths" aria-live="polite"><div id="p1"></div><div id="p2"></div></div>
+<div class="hint">設定はこのブラウザに保存されます。変えたら、ボタンをドラッグし直してください。</div>
+</form>
+<div class="tags">
+<div class="tag">
+<a class="bm" id="bm-book" href="#" draggable="true"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H3z M17 3h-4a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h4z" fill="none" stroke="#111" stroke-width="1.8" stroke-linejoin="round"/></svg>感想ノート</a>
+<div class="txt"><b>Kindle版の商品ページで押す</b>書誌情報・書影入りの感想ノートを新しく作ります。上書きはしません。</div>
+<button type="button" data-copy="book">コードをコピー</button>
+</div>
+<div class="tag">
+<a class="bm" id="bm-hl" href="#" draggable="true"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16l3-1 8-8-2-2-8 8-1 3z M12 4l2 2" fill="none" stroke="#111" stroke-width="1.8" stroke-linejoin="round"/><path d="M3 18h14" stroke="#111" stroke-width="1.8"/></svg>ハイライト</a>
+<div class="txt"><b>Kindleノートブックで本を選んで押す</b>ハイライトとメモのノートを、取り込むたびに上書きします。</div>
+<button type="button" data-copy="highlights">コードをコピー</button>
+</div>
+<div class="msg" id="msg" role="status"></div>
+</div>
+</div>
+</div></section>
+
+<section class="band" aria-labelledby="flowh"><div class="wrap">
+<h2 id="flowh">2. ノートのつながり</h2>
+<div class="flow">
+<div class="box"><b>Amazon（Kindle版の商品ページ）</b>タイトル・著者・出版社・発売日・ページ数・書影</div>
+<div class="arrow"><span>感想ノート</span></div>
+<div class="box note"><b>感想ノート</b><code id="f1">読書/書名.md</code><br>状態・開始日・読了日・読書ログ・感想</div>
+<div></div><div></div>
+<div class="vlink">highlights: プロパティでリンク（ASINでつなぐ）</div>
+<div class="box"><b>Kindleノートブック</b>感想ノートの「ノートブック」リンクから開けます</div>
+<div class="arrow"><span>ハイライト</span></div>
+<div class="box note"><b>ハイライトのノート</b><code id="f2">読書/ハイライト/ASIN.md</code><br>取り込むたびに上書き</div>
+</div>
+</div></section>
+
+<section class="band" style="padding-top:0" aria-labelledby="howh"><div class="wrap cols">
+<div>
+<h2 id="howh">3. 使い方</h2>
+<ol>
+<li>読み始める本の<strong>Kindle版</strong>の商品ページを開き、「感想ノート」を押します。紙の本のページだとASINが変わるので注意してください。</li>
+<li>確認パネルで内容を見て「Obsidianに作成」を押すと、内容がコピーされてObsidianが開きます。</li>
+<li>ハイライトを取り込みたくなったら、感想ノートの「ノートブック」リンクからその本のノートブックを開き、「ハイライト」を押して「Obsidianに送る（上書き）」を押します。</li>
+<li>感想や進捗は感想ノートに書きます。ハイライトのノートは上書きされるので、書き込まないでください。</li>
+</ol>
+</div>
+<div>
+<h2>最初に確かめること</h2>
+<ul>
+<li>初回はブラウザが「Obsidianを開きますか？」と聞くので、許可してください。</li>
+<li>ファイル名が <code>〇〇.md.md</code> になった場合は、作り直しが必要です。</li>
+<li>同じ本で「感想ノート」をもう一度押すと、上書きせずに <code>書名 1.md</code> が新しくできます。不要なら消してください。</li>
+<li>ハイライトが多い本は、ページの続きを自動で読み込んでから取り込みます。件数が画面の表示と合わないときは警告が出るので、右側を一番下までスクロールしてからもう一度押してください。</li>
+<li class="warn">出版社が決めた上限を超えたハイライトは、ノートブックに出てこないので取り込めません。</li>
+</ul>
+</div>
+</div></section>
+
+<section class="band" style="padding-top:0" aria-labelledby="ipadh"><div class="wrap cols">
+<div>
+<h2 id="ipadh">iPadで使うとき</h2>
+<p>iPadのFirefoxでは、<code>javascript:</code> で始まるブックマークをアプリ内で直接作れません。PCのFirefoxで登録し、Firefoxアカウントの同期でiPadへ送る形になります。ただ、iOS版Firefoxではブックマークレットが動かないという報告が過去に何度もあるので、まず試してみてください。</p>
+<p>動かない場合は、iPadのSafariのほうが確実です。適当なページをブックマークしてから、そのURL欄を下の「コード」で置き換えます。</p>
+</div>
+<div>
+<h2>書影の画像</h2>
+<p>ノートに入るのは書影の画像URL（元の大きさ）です。画像ファイルとしてVaultに保存したい場合は、Obsidianに Local Images Plus などの「外部画像をダウンロードする」プラグインを入れて組み合わせてください。</p>
+</div>
+</div></section>
+
+<section class="band" style="padding-top:0" aria-labelledby="codeh"><div class="wrap">
+<h2 id="codeh">コード（手動で登録する場合）</h2>
+<details><summary>感想ノート</summary><textarea id="code-book" readonly aria-label="感想ノートのブックマークレット"></textarea><button type="button" data-copy="book">コピー</button></details>
+<details><summary>ハイライト</summary><textarea id="code-highlights" readonly aria-label="ハイライトのブックマークレット"></textarea><button type="button" data-copy="highlights">コピー</button></details>
+</div></section>
+
+<footer class="band foot"><div class="wrap">ブックマークレットは、開いているページの内容だけを読みます。ほかのページを巡回したり、外部に送信したりはしません。</div></footer>
+
+<script>
+{
+const T = {"book":"(() => {\nconst CFG = __CFG__;\nconst d = document;\nconst q = (s, r = d) => r.querySelector(s);\nconst qa = (s, r = d) => [...r.querySelectorAll(s)];\nconst txt = e => e ? e.textContent.replace(/[\\u200e\\u200f]/g, '').replace(/\\s+/g, ' ').trim() : '';\nconst ys = s => JSON.stringify(String(s));\nconst pad = n => String(n).padStart(2, '0');\nconst now = new Date();\nconst today = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate());\nconst join = (...p) => p.filter(Boolean).join('/').replace(/\\/+/g, '/').replace(/^\\/|\\/$/g, '');\nconst safeName = s => s.replace(/[\\\\/:*?\"<>|#^\\[\\]]/g, ' ').replace(/\\s+/g, ' ').trim().slice(0, 120).trim();\nconst uri = (path, overwrite) => 'obsidian://new?' + (CFG.vault ? 'vault=' + encodeURIComponent(CFG.vault) + '&' : '') + 'file=' + encodeURIComponent(path + '.md') + '&clipboard' + (overwrite ? '&overwrite' : '');\nif (!/(^|\\.)amazon\\.co\\.jp$/.test(location.hostname)) { alert('Amazon.co.jp の商品ページで実行してください'); return; }\nconst asin = (q('input#ASIN') || q('input[name=\"ASIN\"]') || {}).value || (location.pathname.match(/\\/(?:dp|gp\\/product)\\/([A-Z0-9]{10})/) || [])[1];\nconst title = txt(q('#productTitle') || q('#ebooksProductTitle'));\nif (!asin || !title) { alert('本の情報が見つかりません。Kindle版の商品ページで実行してください'); return; }\nconst warn = [];\nif (!/Kindle/.test(txt(q('#bylineInfo')) + ' ' + txt(q('#tmmSwatches .selected')))) warn.push('Kindle版のページではないようです。ASINがノートブックと一致しない可能性があります');\nconst people = [];\nqa('#bylineInfo .author').forEach(a => {\nconst name = txt(q('a', a)) || txt(a).replace(/\\s*\\(.*$/, '');\nconst role = (txt(q('.contribution', a)).match(/\\(([^)]+)\\)/) || [])[1] || '';\nif (name && !people.some(p => p.name === name)) people.push({ name, role });\n});\nconst det = {};\nqa('[id^=\"rpi-attribute-\"]').forEach(e => {\nconst l = txt(q('.rpi-attribute-label', e)), v = txt(q('.rpi-attribute-value', e));\nif (l && v) det[l] = v;\n});\nqa('#detailBullets_feature_div li').forEach(li => {\nconst m = txt(li).match(/^([^:：]+?)\\s*[:：]\\s*(.+)$/);\nif (m && !(m[1] in det)) det[m[1]] = m[2];\n});\nconst publisher = (det['出版社'] || '').replace(/\\s*[;；(（].*$/, '').trim();\nconst rawDate = det['発売日'] || det['出版日'] || ((det['出版社'] || '').match(/\\((\\d{4}\\/\\d{1,2}\\/\\d{1,2})\\)/) || [])[1] || '';\nconst dm = rawDate.match(/(\\d{4})\\D+(\\d{1,2})\\D+(\\d{1,2})/);\nconst published = dm ? dm[1] + '-' + pad(dm[2]) + '-' + pad(dm[3]) : '';\nconst pages = ((det['本の長さ'] || det['ページ数'] || '').match(/\\d[\\d,]*/) || [''])[0].replace(/,/g, '');\nconst seriesKey = Object.keys(det).find(k => /シリーズ/.test(k));\nconst series = seriesKey ? det[seriesKey] : '';\nlet cover = '';\nconst img = q('#landingImage') || q('#ebooksImgBlkFront') || q('#imgBlkFront');\nif (img) {\nlet src = img.getAttribute('data-old-hires') || '';\nif (!src) { try { src = Object.keys(JSON.parse(img.getAttribute('data-a-dynamic-image') || '{}'))[0] || ''; } catch (e) {} }\nsrc = src || img.currentSrc || img.src || '';\nconst id = (src.match(/\\/images\\/I\\/([^./]+)\\./) || [])[1];\ncover = id ? 'https://m.media-amazon.com/images/I/' + id + '.jpg' : src;\n}\nconst url = 'https://www.amazon.co.jp/dp/' + asin;\nconst nb = 'https://read.amazon.co.jp/notebook?asin=' + asin;\nconst hlLink = '[[' + join(CFG.hlFolder, asin) + '|ハイライト]]';\nconst path = join(CFG.bookFolder, safeName(title));\nconst credit = people.map(p => p.name + (p.role ? '（' + p.role + '）' : '')).join('、');\nconst L = ['---', 'title: ' + ys(title)];\nif (people.length) { L.push('author:'); people.forEach(p => L.push('  - ' + ys(p.name))); }\nif (publisher) L.push('publisher: ' + ys(publisher));\nif (published) L.push('published: ' + published);\nif (pages) L.push('pages: ' + pages);\nif (series) L.push('series: ' + ys(series));\nL.push('asin: ' + ys(asin));\nif (cover) L.push('cover: ' + ys(cover));\nL.push('url: ' + ys(url), 'notebook: ' + ys(nb), 'highlights: ' + ys(hlLink), 'status: 読書中', 'started: ' + today, 'finished:', 'rating:', 'tags:', '  - 読書', '---', '');\nif (cover) L.push('![表紙|200](' + cover + ')', '');\nif (credit) L.push(credit, '');\nL.push('[Amazon](' + url + ') ・ [ノートブック](' + nb + ') ・ ' + hlLink, '', '## 読書ログ', '', '- ' + today + ' ノート作成', '', '## 感想', '', '');\npanel({\nheading: '感想ノートを作成',\ninfo: [['タイトル', title], ['著者', credit], ['出版社', publisher], ['発売日', published], ['ページ', pages]],\nimg: cover, path: path + '.md', warn, md: L.join('\\n'),\nuri: uri(path, false), button: 'Obsidianに作成'\n});\nfunction panel(o) {\nconst old = d.getElementById('kb2o-panel'); if (old) old.remove();\nconst h = (tag, text, css) => { const e = d.createElement(tag); if (text != null) e.textContent = text; if (css) e.style.cssText = css; return e; };\nconst p = h('div', null, 'position:fixed;top:12px;right:12px;z-index:2147483647;width:340px;max-width:calc(100vw - 24px);max-height:calc(100vh - 24px);overflow:auto;background:#fff;color:#222;border:1px solid #bbb;border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.25);padding:12px;font:13px/1.5 sans-serif;text-align:left');\np.id = 'kb2o-panel';\np.append(h('div', o.heading, 'font-weight:bold;font-size:14px;margin-bottom:6px'));\nif (o.img) { const im = h('img', null, 'float:right;width:60px;margin:0 0 6px 8px'); im.src = o.img; p.append(im); }\no.info.filter(r => r[1] !== '' && r[1] != null).forEach(r => p.append(h('div', r[0] + '：' + r[1])));\np.append(h('div', '保存先：' + o.path, 'clear:both;margin-top:6px;color:#555;word-break:break-all'));\no.warn.forEach(w => p.append(h('div', '⚠ ' + w, 'margin-top:6px;color:#b00')));\nconst ta = h('textarea', null, 'display:block;width:100%;height:120px;margin-top:8px;font:11px/1.4 monospace;box-sizing:border-box');\nta.value = o.md; ta.readOnly = true; ta.id = 'kb2o-md'; p.append(ta);\nconst row = h('div', null, 'margin-top:8px;display:flex;gap:8px');\nconst b1 = h('button', o.button, 'flex:1;padding:6px;background:#7c3aed;color:#fff;border:0;border-radius:4px;cursor:pointer;font-size:13px');\nconst b2 = h('button', '閉じる', 'padding:6px 10px;border:1px solid #bbb;background:#f5f5f5;color:#222;border-radius:4px;cursor:pointer;font-size:13px');\nconst msg = h('div', '', 'margin-top:6px;color:#555');\nb1.onclick = () => {\nconst go = () => { msg.textContent = 'コピーしました。Obsidianを開きます…'; location.href = o.uri; };\nconst fallback = () => {\nta.readOnly = false; ta.focus(); ta.select();\nlet ok = false; try { ok = d.execCommand('copy'); } catch (e) {}\nta.readOnly = true;\nif (ok) go(); else msg.textContent = 'コピーできませんでした。上の内容を手動でコピーしてください';\n};\nif (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(o.md).then(go, fallback); else fallback();\n};\nb2.onclick = () => p.remove();\nrow.append(b1, b2); p.append(row, msg);\nd.body.append(p);\n}\n})();","highlights":"(async () => {\nconst CFG = __CFG__;\nconst d = document;\nconst q = (s, r = d) => r.querySelector(s);\nconst qa = (s, r = d) => [...r.querySelectorAll(s)];\nconst txt = e => e ? e.textContent.replace(/[\\u200e\\u200f]/g, '').replace(/\\s+/g, ' ').trim() : '';\nconst ys = s => JSON.stringify(String(s));\nconst pad = n => String(n).padStart(2, '0');\nconst now = new Date();\nconst today = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate());\nconst join = (...p) => p.filter(Boolean).join('/').replace(/\\/+/g, '/').replace(/^\\/|\\/$/g, '');\nconst uri = (path, overwrite) => 'obsidian://new?' + (CFG.vault ? 'vault=' + encodeURIComponent(CFG.vault) + '&' : '') + 'file=' + encodeURIComponent(path + '.md') + '&clipboard' + (overwrite ? '&overwrite' : '');\nconst vis = e => !!e && !e.classList.contains('aok-hidden');\nconst sleep = ms => new Promise(r => setTimeout(r, ms));\nconst J = '\\u3000-\\u30ff\\u3400-\\u9fff\\uf900-\\ufaff\\uff00-\\uffef';\nconst tidy = s => s.replace(/[\\u200e\\u200f]/g, '').replace(/[ \\t\\u00a0]+/g, ' ').replace(new RegExp('([' + J + ']) +(?=[' + J + '])', 'g'), '$1').trim();\nconst oneLine = e => e ? tidy(e.textContent.replace(/\\s+/g, ' ')) : '';\nconst multiLine = e => e ? e.textContent.split(/\\r?\\n/).map(tidy).filter(Boolean).join('\\n') : '';\nif (!/^read\\.amazon\\./.test(location.hostname) || !/^\\/notebook/.test(location.pathname)) { alert('Kindleノートブック（read.amazon.co.jp/notebook）で実行してください'); return; }\nconst asin = (q('#kp-notebook-asin') || {}).value;\nif (!asin) { alert('左の一覧から本を選んでから実行してください'); return; }\nconst rows = () => qa('#kp-notebook-annotations > div[id]').filter(r => q('.kp-notebook-row-separator', r));\nconst token = () => { const t = qa('.kp-notebook-annotations-next-page-start'); return t.length ? t[t.length - 1].value : ''; };\nif (token()) {\nconst toast = d.createElement('div');\ntoast.textContent = 'ハイライトを読み込み中…';\ntoast.style.cssText = 'position:fixed;top:12px;right:12px;z-index:2147483647;background:#333;color:#fff;padding:8px 12px;border-radius:6px;font:13px sans-serif';\nd.body.append(toast);\nconst sc = q('#annotation-scroller');\nfor (let i = 0; i < 200 && token(); i++) {\nconst n = rows().length, t = token();\nif (sc) { sc.scrollTop = sc.scrollHeight; sc.dispatchEvent(new Event('scroll')); }\nwindow.scrollTo(0, d.body.scrollHeight); window.dispatchEvent(new Event('scroll'));\nlet changed = false;\nfor (let j = 0; j < 40 && !changed; j++) { await sleep(200); changed = rows().length !== n || token() !== t; }\nif (!changed) break;\ntoast.textContent = 'ハイライトを読み込み中…（' + rows().length + '件）';\n}\ntoast.remove();\n}\nconst colorJa = { yellow: '黄', blue: '青', pink: 'ピンク', orange: 'オレンジ' };\nconst items = rows().map(r => {\nconst hh = q('#annotationHighlightHeader', r), nh = q('#annotationNoteHeader', r);\nconst hlBox = q('.kp-notebook-highlight', r);\nconst hl = vis(hh) && hlBox ? oneLine(q('#highlight', r)) : '';\nconst note = multiLine(q('#note', r));\nconst m = txt(vis(hh) ? hh : nh).match(/(位置|ページ|Location|Page)\\s*[:：]\\s*([\\d,]+)/i);\nconst loc = ((q('#kp-annotation-location', r) || {}).value || '').replace(/,/g, '');\nconst color = ((hlBox && hlBox.className.match(/kp-notebook-highlight-(\\w+)/)) || [])[1] || '';\nreturn { hl, note, label: m && /ページ|Page/i.test(m[1]) ? 'ページ' : '位置', num: m ? m[2] : loc, loc, color };\n}).filter(x => x.hl || x.note);\nconst title = txt(q('h3.kp-notebook-metadata')) || asin;\nconst author = txt(q('h3.kp-notebook-metadata + p'));\nconst authors = author ? author.split(/\\s+and\\s+|、|,\\s*/).map(s => s.trim()).filter(Boolean) : [];\nconst hc = items.filter(x => x.hl).length, nc = items.filter(x => x.note).length;\nconst shown = (txt(q('#kp-notebook-annotation-count')).match(/\\d[\\d,]*/g) || []).map(s => +s.replace(/,/g, ''));\nconst limited = vis(q('#kp-notebook-hidden-annotations-summary'));\nconst nb = 'https://read.amazon.co.jp/notebook?asin=' + asin;\nconst path = join(CFG.hlFolder, asin);\nconst warn = [];\nif (!items.length) warn.push('この本にはハイライトもメモもありません');\nif (shown.length >= 2 && (shown[0] !== hc || shown[1] !== nc)) warn.push('件数が画面表示（ハイライト' + shown[0] + '・メモ' + shown[1] + '）と合いません。右側を一番下までスクロールしてから、もう一度実行してください');\nif (limited) warn.push('出版社の上限により、一部のハイライトが省略されています');\nconst L = ['---', 'asin: ' + ys(asin), 'title: ' + ys(title)];\nif (authors.length) { L.push('author:'); authors.forEach(a => L.push('  - ' + ys(a))); }\nL.push('highlight_count: ' + hc, 'note_count: ' + nc, 'updated: ' + today, 'notebook: ' + ys(nb), 'aliases:', '  - ' + ys(title + '（ハイライト）'), 'tags:', '  - kindle-highlight', '---', '');\nL.push('# ' + title, '', '> [!info] このノートはブックマークレットで上書きされます。感想は感想ノートに書いてください。', '');\nif (limited) L.push('> [!warning] 出版社の上限により、一部のハイライトが省略されています。', '');\nitems.forEach(x => {\nconst where = x.label + ' ' + x.num;\nconst link = x.loc ? '[' + where + '](kindle://book?action=open&asin=' + asin + '&location=' + x.loc + ')' : where;\nconst c = x.color && x.color !== 'yellow' ? '・' + (colorJa[x.color] || x.color) : '';\nif (x.hl) {\nL.push('> ' + x.hl, '> — ' + link + c);\nif (x.note) L.push('', 'メモ：' + x.note);\n} else {\nL.push('メモ（' + link + '）：' + x.note);\n}\nL.push('');\n});\npanel({\nheading: 'ハイライトを取り込み',\ninfo: [['タイトル', title], ['著者', author], ['件数', 'ハイライト ' + hc + '／メモ ' + nc]],\nimg: (q('.kp-notebook-bookcover-container img') || {}).src || '',\npath: path + '.md', warn, md: L.join('\\n'),\nuri: uri(path, true), button: 'Obsidianに送る（上書き）'\n});\nfunction panel(o) {\nconst old = d.getElementById('kb2o-panel'); if (old) old.remove();\nconst h = (tag, text, css) => { const e = d.createElement(tag); if (text != null) e.textContent = text; if (css) e.style.cssText = css; return e; };\nconst p = h('div', null, 'position:fixed;top:12px;right:12px;z-index:2147483647;width:340px;max-width:calc(100vw - 24px);max-height:calc(100vh - 24px);overflow:auto;background:#fff;color:#222;border:1px solid #bbb;border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.25);padding:12px;font:13px/1.5 sans-serif;text-align:left');\np.id = 'kb2o-panel';\np.append(h('div', o.heading, 'font-weight:bold;font-size:14px;margin-bottom:6px'));\nif (o.img) { const im = h('img', null, 'float:right;width:60px;margin:0 0 6px 8px'); im.src = o.img; p.append(im); }\no.info.filter(r => r[1] !== '' && r[1] != null).forEach(r => p.append(h('div', r[0] + '：' + r[1])));\np.append(h('div', '保存先：' + o.path, 'clear:both;margin-top:6px;color:#555;word-break:break-all'));\no.warn.forEach(w => p.append(h('div', '⚠ ' + w, 'margin-top:6px;color:#b00')));\nconst ta = h('textarea', null, 'display:block;width:100%;height:120px;margin-top:8px;font:11px/1.4 monospace;box-sizing:border-box');\nta.value = o.md; ta.readOnly = true; ta.id = 'kb2o-md'; p.append(ta);\nconst row = h('div', null, 'margin-top:8px;display:flex;gap:8px');\nconst b1 = h('button', o.button, 'flex:1;padding:6px;background:#7c3aed;color:#fff;border:0;border-radius:4px;cursor:pointer;font-size:13px');\nconst b2 = h('button', '閉じる', 'padding:6px 10px;border:1px solid #bbb;background:#f5f5f5;color:#222;border-radius:4px;cursor:pointer;font-size:13px');\nconst msg = h('div', '', 'margin-top:6px;color:#555');\nb1.onclick = () => {\nconst go = () => { msg.textContent = 'コピーしました。Obsidianを開きます…'; location.href = o.uri; };\nconst fallback = () => {\nta.readOnly = false; ta.focus(); ta.select();\nlet ok = false; try { ok = d.execCommand('copy'); } catch (e) {}\nta.readOnly = true;\nif (ok) go(); else msg.textContent = 'コピーできませんでした。上の内容を手動でコピーしてください';\n};\nif (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(o.md).then(go, fallback); else fallback();\n};\nb2.onclick = () => p.remove();\nrow.append(b1, b2); p.append(row, msg);\nd.body.append(p);\n}\n})();"};
+const KEY = 'kb2o-settings';
+const $ = s => document.querySelector(s);
+const f = { vault: $('#vault'), book: $('#book'), hl: $('#hl') };
+const msg = $('#msg');
+const clean = s => s.trim().replace(/\\/g, '/').replace(/\/+/g, '/').replace(/^\/|\/$/g, '');
+try {
+  const s = JSON.parse(localStorage.getItem(KEY) || 'null');
+  if (s) { f.vault.value = s.vault || ''; f.book.value = s.book ?? '読書'; f.hl.value = s.hl ?? '読書/ハイライト'; }
+} catch (e) {}
+const cfg = () => ({ vault: f.vault.value.trim(), bookFolder: clean(f.book.value), hlFolder: clean(f.hl.value) });
+const build = name => { const json = JSON.stringify(cfg()); return 'javascript:' + encodeURIComponent(T[name].replace('__CFG__', () => json)); };
+const join = (a, b) => a ? a + '/' + b : b;
+function update() {
+  const c = cfg();
+  $('#bm-book').href = build('book');
+  $('#bm-hl').href = build('highlights');
+  $('#code-book').value = build('book');
+  $('#code-highlights').value = build('highlights');
+  $('#p1').textContent = '感想ノート：' + join(c.bookFolder, '書名.md');
+  $('#p2').textContent = 'ハイライト：' + join(c.hlFolder, 'B0XXXXXXXX.md');
+  $('#f1').textContent = join(c.bookFolder, '書名.md');
+  $('#f2').textContent = join(c.hlFolder, 'ASIN.md');
+  try { localStorage.setItem(KEY, JSON.stringify({ vault: f.vault.value, book: f.book.value, hl: f.hl.value })); } catch (e) {}
+}
+Object.values(f).forEach(i => i.addEventListener('input', update));
+$('#cfg').addEventListener('submit', e => e.preventDefault());
+document.querySelectorAll('.bm').forEach(a => a.addEventListener('click', e => {
+  e.preventDefault();
+  msg.textContent = 'このボタンはここでは動きません。ブックマークバーへドラッグしてください（バーが見えないときは Ctrl+Shift+B）。';
+}));
+document.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', () => {
+  const name = b.dataset.copy, ta = $('#code-' + name);
+  const done = () => { msg.textContent = (name === 'book' ? '感想ノート' : 'ハイライト') + 'のコードをコピーしました。ブックマークのURL欄に貼り付けてください。'; };
+  const manual = () => { ta.closest('details').open = true; ta.focus(); ta.select(); msg.textContent = '自動でコピーできませんでした。選択された「コード」欄を手動でコピーしてください。'; };
+  try { navigator.clipboard.writeText(build(name)).then(done, manual); } catch (e) { manual(); }
+}));
+update();
+}
+</script>
+</body>
+</html>
